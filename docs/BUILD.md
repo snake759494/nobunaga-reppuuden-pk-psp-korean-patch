@@ -27,7 +27,7 @@
 ## 순서
 1. 원본 ISO 풀기: `python tools/extract.py "<원본>.iso" work/iso`
 2. 번역 작성: `work/trans/` (`docs/TRANSLATION_GUIDE.md`), 검사 `python tools/tcheck.py work/trans/msg/*.json`
-3. 그림 글자: `python tools/img.py`
+3. 그림 글자: `python tools/img.py`, 영상 자막: `python tools/moviesub.py <ffmpeg 경로> NOBUNAGA` / `OPENING`
 4. 빌드: `python tools/build.py` → `Nobunaga no Yabou - Reppuuden with Power Up Kit (Korean).iso`
 5. 차분: `xdelta3 -e -0 -S none -f -s 원본.iso 한글.iso 패치.xdelta`
 

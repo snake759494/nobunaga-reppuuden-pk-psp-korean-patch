@@ -1,11 +1,11 @@
 {
-    "version":  "v1.1",
-    "asset":  "NobunagaReppuudenPK_KO_v1.1.xdelta",
-    "asset_size":  15606175,
-    "asset_sha256":  "b486360971405f29fc923c8e7b001af0b30daff118d467db11e4d78b0e0e7306",
+    "version":  "v1.2",
+    "asset":  "NobunagaReppuudenPK_KO_v1.2.xdelta",
+    "asset_size":  16452392,
+    "asset_sha256":  "cf8b1f5f777224e70e35cbabae40dab1d03c8a5d78f5e747a366e754756af6ef",
     "source_iso_size":  206012416,
     "source_iso_md5":  "b933443625dc61c212e3086563952fd1",
     "source_iso_sha256":  "6aa9e2f8f90eff2cd54e85a85be08caf778b37098a9e8b591659832ceee06dae",
     "result_iso_size":  206880768,
-    "result_iso_sha256":  "62155633c173c20870f19a428c90005d6da3b1e1acc416a4fe080c7f9f1139d7"
+    "result_iso_sha256":  "6c2fe2610fa801a0f6d3789c909e41e0c8307a24cbe119eae2d4d4c99734ef0b"
 }
