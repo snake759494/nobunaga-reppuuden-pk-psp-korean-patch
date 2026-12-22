@@ -6,8 +6,8 @@ PSP 일본판 **信長の野望・烈風伝 with パワーアップキット (�
 
 1. 아래 해시와 일치하는 **원본 `.iso`** 를 준비합니다. (CSO·CHD 등으로 변환한 이미지에는 적용할 수 없습니다.)
    - PowerShell: `Get-FileHash -Algorithm MD5 -LiteralPath '.\Nobunaga no Yabou - Reppuuden with Power Up Kit (Japan) (v1.02).iso'`
-2. xdeltaUI 같은 도구로 원본 `.iso` 에 `NobunagaReppuudenPK_KO_v1.3.xdelta` 를 적용합니다. (Patch = xdelta, Source File = 원본 ISO, Output File = 새 파일명)
-   - 명령줄: `xdelta3 -d -s "Nobunaga no Yabou - Reppuuden with Power Up Kit (Japan) (v1.02).iso" NobunagaReppuudenPK_KO_v1.3.xdelta "Nobunaga no Yabou - Reppuuden with Power Up Kit (Korean).iso"`
+2. xdeltaUI 같은 도구로 원본 `.iso` 에 `NobunagaReppuudenPK_KO_v1.4.xdelta` 를 적용합니다. (Patch = xdelta, Source File = 원본 ISO, Output File = 새 파일명)
+   - 명령줄: `xdelta3 -d -s "Nobunaga no Yabou - Reppuuden with Power Up Kit (Japan) (v1.02).iso" NobunagaReppuudenPK_KO_v1.4.xdelta "Nobunaga no Yabou - Reppuuden with Power Up Kit (Korean).iso"`
 3. 만들어진 ISO를 PPSSPP 또는 커스텀 펌웨어(PSP·PS Vita Adrenaline 등)에서 실행합니다.
 
 | 항목 | 값 |
@@ -15,9 +15,9 @@ PSP 일본판 **信長の野望・烈風伝 with パワーアップキット (�
 | 원본 ISO 크기 | 206,012,416 바이트 |
 | 원본 ISO MD5 | `b933443625dc61c212e3086563952fd1` |
 | 원본 ISO SHA-256 | `6aa9e2f8f90eff2cd54e85a85be08caf778b37098a9e8b591659832ceee06dae` |
-| xdelta SHA-256 | `ee85416d25efedab078c8bb959e4bc7b6ca4098fddcaf1e17bc9dd28caad2c9a` |
+| xdelta SHA-256 | `22705c6bb169e1f876eef58eb42ebde50893d22a699952a91490a5cbad3e3a81` |
 | 결과 ISO 크기 | 206,880,768 바이트 |
-| 결과 ISO SHA-256 | `a9200aa68e28a457392a33964092c89e638ced4e649efa51683716caac8d2559` |
+| 결과 ISO SHA-256 | `1ef331fc3d15e9071d47984dd8f693fb1e22bb4b135495d53af85c07337186e8` |
 
 ## 주의
 - 암호화되지 않은 수정 실행 파일(BOOT.BIN)을 EBOOT.BIN 자리에도 넣었기 때문에 **PPSSPP·커스텀 펌웨어 전용**입니다. 정품 펌웨어에서는 부팅되지 않습니다.
@@ -40,7 +40,7 @@ PSP 일본판 **信長の野望・烈風伝 with パワーアップキット (�
 - 음성, 영상 속 그림(자막은 위에 입힘), 아주 작은 아이콘
 
 ## 검증 범위
-PPSSPP에서 타이틀·영상, 메인 메뉴, 시나리오 선택·설명, 다이묘 선택, 게임 설정, 전략 화면의 각 커맨드, 무장 목록·정보·열전, 용어 사전을 실제로 확인했습니다. 메시지와 실행 파일 문자열은 번역 누락과 줄 폭을 전수 검사했습니다. 합전(특히 해전)과 일부 좁은 메시지 창, 실기 PSP 동작은 직접 확인하지 못했습니다. v1.2에서 고친 영상 재생 중 멈춤(#1, #2)은 PSP Go(6.20 PRO-C)에서 해결됐다는 제보를 받았습니다. v1.3에서는 시나리오 선택 뒤 멈춤(#3)의 원인으로 보이는 메시지 버퍼 초과를 고쳤으며, 메모리 침범이 없어진 것은 PPSSPP에서 확인했지만 실기 결과는 아직 확인하지 못했습니다. 문제를 발견하면 Issues로 알려 주세요.
+PPSSPP에서 타이틀·영상, 메인 메뉴, 시나리오 선택·설명, 다이묘 선택, 게임 설정, 전략 화면의 각 커맨드, 무장 목록·정보·열전, 용어 사전을 실제로 확인했습니다. 메시지와 실행 파일 문자열은 번역 누락과 줄 폭을 전수 검사했습니다. 합전(특히 해전)과 일부 좁은 메시지 창, 실기 PSP 동작은 직접 확인하지 못했습니다. v1.2에서 고친 영상 재생 중 멈춤(#1, #2)은 PSP Go(6.20 PRO-C)에서 해결됐다는 제보를 받았습니다. v1.4에서는 시나리오 선택 뒤 멈춤(#3, #4)의 원인으로 보이는 `KOR.BIN` 읽기 시점을 고쳤습니다. 읽지 못했을 때 같은 자리에서 멈추는 것과 수정 후 정상 진행되는 것은 PPSSPP에서 확인했지만, 실기 결과는 아직 확인하지 못했습니다. 문제를 발견하면 Issues로 알려 주세요.
 
 ## 문서
 - [CHANGELOG.md](CHANGELOG.md) — 변경 기록

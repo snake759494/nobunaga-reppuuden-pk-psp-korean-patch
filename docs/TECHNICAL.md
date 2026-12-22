@@ -2,7 +2,7 @@
 
 ## 실행 파일
 - `PSP_GAME/SYSDIR/EBOOT.BIN` 은 암호화되어 있지만 `BOOT.BIN` 은 평문 ELF(재배치 가능 PRX)입니다. BOOT.BIN을 수정하고 같은 내용을 EBOOT.BIN 자리에도 넣습니다.
-- 확장 데이터(한글 글꼴, 늘어난 문자열, 조사 처리 코드)는 `USRDIR/KOR.BIN` 에 따로 두고, module_start 앞에 끼운 작은 로더(`tools/stub.py`)가 모듈 메모리 끝 0xCBD000에 읽어 들이고, 실기에서 코드가 깨지지 않도록 `sceKernelDcacheWritebackInvalidateAll` 로 데이터 캐시를 비웁니다. 프로그램 헤더의 memsz를 그만큼 늘립니다.
+- 확장 데이터(한글 글꼴, 늘어난 문자열, 조사 처리 코드)는 `USRDIR/KOR.BIN` 에 따로 두고, 작은 로더(`tools/stub.py`)가 모듈 메모리 끝 0xCBD000에 읽어 들입니다. 로더는 게임의 UMD 준비 함수(0x146F8, 호출 지점 0x149B4)를 감싸, `sceUmdActivate` 와 드라이브 준비가 끝난 뒤에 실행됩니다. 실기에서는 그 전(module_start)에 `disc0:` 를 연다고 보장할 수 없습니다(PPSSPP는 열어 줌). 읽은 뒤에는 실기에서 코드가 깨지지 않도록 `sceKernelDcacheWritebackInvalidateAll` 로 데이터 캐시를 비웁니다. 프로그램 헤더의 memsz를 그만큼 늘립니다.
 - 원래 자리보다 긴 문자열은 KOR.BIN에 두고 참조(lui/addiu 쌍, 포인터)를 바꿉니다(`tools/apply.py`, `tools/elf.py`).
 
 ## 문자 인코딩·글꼴

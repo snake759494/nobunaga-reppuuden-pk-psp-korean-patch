@@ -13,8 +13,9 @@ STUB_END=0x2c0b54
 PATH_STR=b'disc0:/PSP_GAME/USRDIR/KOR.BIN\0'
 IO_OPEN,IO_READ,IO_CLOSE=0x2b0910,0x2b08d0,0x2b08e8
 DCACHE_WBINV=0x2b0ac0   # UtilsForUser sceKernelDcacheWritebackInvalidateAll 스텁
-ENTRY=0x1eec8
-MODSTART_PTR=0x2b1190
+UMD_INIT=0x146f8        # sceUmdActivate 후 드라이브가 준비될 때까지 기다리는 게임 함수
+UMD_CALL=0x149b4        # 그 유일한 호출 지점 (R_MIPS_26 재배치 있음)
+DELAY=0x2b0a58          # sceKernelDelayThread 스텁
 
 class KorBin:
     def __init__(s): s.data=bytearray()
@@ -89,15 +90,16 @@ def build(msg_patch=None,test=False):
     memsz=(memsz+0xff)&~0xff
     print('msgbuf',hex(mbuf),'read end',hex(mbuf+((b0size+3)&~3)+max(rd[1:])),'memsz',hex(memsz))
     assert mbuf+((b0size+3)&~3)+max(rd[1:])<=memsz
-    # ---- stub & entry
+    # ---- KOR.BIN 로더
     path_off=STUB_AT
     stub_code_at=STUB_AT+len(PATH_STR); stub_code_at=(stub_code_at+3)&~3
-    code=make_stub(stub_code_at,path_off,KBASE,len(K.data),IO_OPEN,IO_READ,IO_CLOSE,ENTRY,DCACHE_WBINV)
+    code=make_stub(stub_code_at,path_off,KBASE,len(K.data),IO_OPEN,IO_READ,IO_CLOSE,UMD_INIT,DELAY,DCACHE_WBINV)
     assert stub_code_at+len(code)<=STUB_END,(hex(stub_code_at+len(code)))
     B.b[STUB_AT+0x54:STUB_AT+0x54+len(PATH_STR)]=PATH_STR
     B.b[stub_code_at+0x54:stub_code_at+0x54+len(code)]=code
-    B.setw(MODSTART_PTR,stub_code_at)
-    struct.pack_into('<I',B.b,0x18,stub_code_at)
+    # 게임이 디스크를 활성화한 뒤에 KOR.BIN 을 읽도록 UMD 준비 호출을 감싼다
+    assert B.w(UMD_CALL)==(3<<26)|(UMD_INIT>>2) and any(o==UMD_CALL and t==4 for o,t,_ in B.rels)
+    B.setw(UMD_CALL,(3<<26)|(stub_code_at>>2))
     phoff=struct.unpack_from('<I',B.b,0x1c)[0]
     struct.pack_into('<I',B.b,phoff+20,memsz)
     os.makedirs(W('work/build'),exist_ok=True)
