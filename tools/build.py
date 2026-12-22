@@ -78,10 +78,17 @@ def build(msg_patch=None,test=False):
     # message buffer -> extension area (after KOR data)
     kdata_end=KBASE+len(K.data)
     mbuf=(kdata_end+63)&~63
-    bufsize=((b0size+3)&~3)+maxblk+0x100
+    # 게임은 블록을 표[i+1]-표[i], 즉 0x800 단위로 올림한 크기만큼 읽는다.
+    # 실제 크기로 잡으면 모듈 끝을 넘어 바로 뒤에 올라온 라이브러리(ATRAC3plus) 코드를 덮어쓴다.
+    pad=lambda x:(x+0x7ff)&~0x7ff
+    rd=[tab[i+1]-tab[i] for i in range(63)]
+    assert rd[0]==pad(b0size) and max(rd[1:])==pad(maxblk)
+    bufsize=max(pad(b0size),((b0size+3)&~3)+pad(maxblk))+0x100
     relocate_msgbuf(B,mbuf)
     memsz=mbuf+bufsize
     memsz=(memsz+0xff)&~0xff
+    print('msgbuf',hex(mbuf),'read end',hex(mbuf+((b0size+3)&~3)+max(rd[1:])),'memsz',hex(memsz))
+    assert mbuf+((b0size+3)&~3)+max(rd[1:])<=memsz
     # ---- stub & entry
     path_off=STUB_AT
     stub_code_at=STUB_AT+len(PATH_STR); stub_code_at=(stub_code_at+3)&~3
