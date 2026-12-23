@@ -3,8 +3,9 @@
 * replace(): a file that still fits in its sectors is rewritten in place,
   otherwise it is appended at the end of the image and its directory record
   (LE/BE extent + size) is updated.
-* add(): inserts a new directory record (sorted) into an existing directory
-  sector that has room, the data is appended at the end.
+* place()/point(): move a file into a freed extent / share an extent.
+New files are never added: every record on this disc carries a 14-byte XA
+attribute field and a record without it could not be opened on real hardware.
 The PVD volume space size is updated at the end.  No Joliet/RR/UDF on this disc.
 """
 import struct, shutil, os
@@ -93,33 +94,17 @@ class Iso:
         self._set_rec(dlba, roff, nl, len(data))
         return 'appended'
 
-    def add(self, dirpath, name, data):
-        _, _, _, dlba, dln = self.find(dirpath)
-        d = self._read_dir(dlba, dln)
-        recs = []
-        used = 0
-        for off, rl, nm in self._iter(d):
-            recs.append(bytes(d[off:off + rl]))
-        assert dln == SEC, 'multi-sector directory not supported'
-        template = recs[-1]
-        nb = name.encode('ascii')
-        rl = 33 + len(nb)
-        rl += rl & 1
-        new = bytearray(template[:33]) + nb + (b'\0' if (33 + len(nb)) & 1 else b'')
-        new[0] = rl
-        new[32] = len(nb)
-        lba = self._append(data)
-        struct.pack_into('<I', new, 2, lba); struct.pack_into('>I', new, 6, lba)
-        struct.pack_into('<I', new, 10, len(data)); struct.pack_into('>I', new, 14, len(data))
-        new[25] = 0  # file flags: regular file
-        # sorted insertion after . and ..
-        fixed, rest = recs[:2], recs[2:]
-        rest.append(bytes(new))
-        rest.sort(key=lambda r: r[33:33 + r[32]])
-        blob = b''.join(fixed + rest)
-        assert len(blob) <= SEC, 'directory full'
-        self.f.seek(dlba * SEC)
-        self.f.write(blob + b'\0' * (SEC - len(blob)))
+    def point(self, path, lba, size):
+        """record of path -> existing extent"""
+        dlba, _, roff, _, _ = self.find(path)
+        self._set_rec(dlba, roff, lba, size)
+
+    def place(self, path, data, lba, room):
+        """write data into a freed extent (room bytes) and point path at it"""
+        assert len(data) <= room, (len(data), room)
+        self.f.seek(lba * SEC)
+        self.f.write(data + b'\0' * ((-len(data)) % SEC))
+        self.point(path, lba, len(data))
 
     def close(self):
         tot = self.end // SEC

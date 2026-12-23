@@ -10,11 +10,10 @@ OUT_ISO=W('Nobunaga no Yabou - Reppuuden with Power Up Kit (Korean).iso')
 KBASE=0xcbd000           # extension area (old memsz 0xcbc800, libc vars live just past it)
 STUB_AT=0x2c0a3c         # module offset (file 0x2c0a90) - fatal error strings area
 STUB_END=0x2c0b54
-PATH_STR=b'disc0:/PSP_GAME/USRDIR/KOR.BIN\0'
-IO_OPEN,IO_READ,IO_CLOSE=0x2b0910,0x2b08d0,0x2b08e8
+MSG_PATH=0x2dc9c4       # 게임이 쓰는 'MDATA1/MESSAGE.NB8;1' 문자열
+GAME_READ=0x12718       # 게임의 파일 읽기 함수 (경로, 주소, 오프셋, 크기)
 DCACHE_WBINV=0x2b0ac0   # UtilsForUser sceKernelDcacheWritebackInvalidateAll 스텁
-UMD_INIT=0x146f8        # sceUmdActivate 후 드라이브가 준비될 때까지 기다리는 게임 함수
-UMD_CALL=0x149b4        # 그 유일한 호출 지점 (R_MIPS_26 재배치 있음)
+LOAD_CALL=0x12c20       # 부팅 때 효과음을 읽은 뒤 캐시를 비우는 호출 (R_MIPS_26 재배치 있음)
 DELAY=0x2b0a58          # sceKernelDelayThread 스텁
 
 class KorBin:
@@ -90,22 +89,21 @@ def build(msg_patch=None,test=False):
     memsz=(memsz+0xff)&~0xff
     print('msgbuf',hex(mbuf),'read end',hex(mbuf+((b0size+3)&~3)+max(rd[1:])),'memsz',hex(memsz))
     assert mbuf+((b0size+3)&~3)+max(rd[1:])<=memsz
-    # ---- KOR.BIN 로더
-    path_off=STUB_AT
-    stub_code_at=STUB_AT+len(PATH_STR); stub_code_at=(stub_code_at+3)&~3
-    code=make_stub(stub_code_at,path_off,KBASE,len(K.data),IO_OPEN,IO_READ,IO_CLOSE,UMD_INIT,DELAY,DCACHE_WBINV)
-    assert stub_code_at+len(code)<=STUB_END,(hex(stub_code_at+len(code)))
-    B.b[STUB_AT+0x54:STUB_AT+0x54+len(PATH_STR)]=PATH_STR
-    B.b[stub_code_at+0x54:stub_code_at+0x54+len(code)]=code
-    # 게임이 디스크를 활성화한 뒤에 KOR.BIN 을 읽도록 UMD 준비 호출을 감싼다
-    assert B.w(UMD_CALL)==(3<<26)|(UMD_INIT>>2) and any(o==UMD_CALL and t==4 for o,t,_ in B.rels)
-    B.setw(UMD_CALL,(3<<26)|(stub_code_at>>2))
+    # ---- 한글 데이터 로더
+    # 한글 데이터는 새 파일로 두지 않고 MESSAGE.NB8 끝에 붙인다. 실기에서 새 파일은 열리지 않았다.
+    assert len(newm)%0x800==0 and len(newm)==tab[63]
+    assert B.b[MSG_PATH+0x54:MSG_PATH+0x54+18]==b'MDATA1/MESSAGE.NB8'
+    code=make_stub(STUB_AT,MSG_PATH,KBASE,len(newm),len(K.data),GAME_READ,DELAY,DCACHE_WBINV)
+    assert STUB_AT+len(code)<=STUB_END,hex(STUB_AT+len(code))
+    B.b[STUB_AT+0x54:STUB_AT+0x54+len(code)]=code
+    assert B.w(LOAD_CALL)==(3<<26)|(DCACHE_WBINV>>2) and any(o==LOAD_CALL and t==4 for o,t,_ in B.rels)
+    B.setw(LOAD_CALL,(3<<26)|(STUB_AT>>2))
     phoff=struct.unpack_from('<I',B.b,0x1c)[0]
     struct.pack_into('<I',B.b,phoff+20,memsz)
     os.makedirs(W('work/build'),exist_ok=True)
     open(W('work/build/BOOT.BIN'),'wb').write(B.b)
     open(W('work/build/KOR.BIN'),'wb').write(K.data)
-    open(W('work/build/MESSAGE.NB8'),'wb').write(newm)
+    open(W('work/build/MESSAGE.NB8'),'wb').write(newm+K.data)
     print(LOG);print('kor',len(K.data),'memsz',hex(memsz),'b0',hex(b0size),'maxblk',hex(maxblk))
     make_iso()
 
@@ -126,12 +124,15 @@ def make_iso():
     iso=isobuild.Iso(ORIG_ISO,tmp)
     boot=open(W('work/build/BOOT.BIN'),'rb').read()
     iso.replace('/PSP_GAME/SYSDIR/EBOOT.BIN',boot)
-    iso.replace('/PSP_GAME/SYSDIR/BOOT.BIN',boot)
-    iso.replace('/PSP_GAME/USRDIR/MDATA1/MESSAGE.NB8',open(W('work/build/MESSAGE.NB8'),'rb').read())
+    # BOOT.BIN 은 EBOOT.BIN 과 내용이 같으므로 같은 자리를 가리키게 하고, 비는 자리에 커진 MESSAGE.NB8 을 넣는다.
+    # 이렇게 하면 ISO 크기와 볼륨 정보가 원본과 같다.
+    free,room=iso.find('/PSP_GAME/SYSDIR/BOOT.BIN')[3:]
+    iso.point('/PSP_GAME/SYSDIR/BOOT.BIN',iso.find('/PSP_GAME/SYSDIR/EBOOT.BIN')[3],len(boot))
+    iso.place('/PSP_GAME/USRDIR/MDATA1/MESSAGE.NB8',open(W('work/build/MESSAGE.NB8'),'rb').read(),free,room)
     for p,f in getattr(sys.modules[__name__],'EXTRA_FILES',[]):
         iso.replace(p,open(f,'rb').read())
-    iso.add('/PSP_GAME/USRDIR','KOR.BIN',open(W('work/build/KOR.BIN'),'rb').read())
     iso.close()
+    assert os.path.getsize(tmp)==os.path.getsize(ORIG_ISO)
     os.replace(tmp,OUT_ISO)
 
 def IMG_FILES():
